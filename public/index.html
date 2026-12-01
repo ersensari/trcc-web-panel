@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#05070f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>System Panel</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-page="dashboard">
+  <div class="bg" aria-hidden="true">
+    <div class="blob blob-cyan"></div>
+    <div class="blob blob-magenta"></div>
+    <div class="blob blob-violet"></div>
+    <svg class="grid" focusable="false">
+      <defs>
+        <pattern id="gridPat" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M40 0 L0 0 0 40" fill="none" stroke="#00e5ff" stroke-opacity="0.06" stroke-width="1"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#gridPat)"/>
+    </svg>
+    <div class="streak streak-a"></div>
+    <div class="streak streak-b"></div>
+  </div>
+
+<div class="app">
+  <header class="top">
+    <div class="wordmark">SYSTEM</div>
+    <div class="top-right">
+      <span id="clock" class="clock">--:--</span>
+      <span id="statusDot" class="status"></span>
+      <button id="fsBtn" class="btn" type="button">FULLSCREEN</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="cards">
+      <section class="card c-cyan">
+        <div class="card-head"><span id="cpuTitle" class="card-title">CPU</span></div>
+        <div class="card-body">
+          <div class="gauge-box">
+        <svg id="cpuGauge" class="gauge" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="cpuGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#00e5ff"/>
+              <stop offset="100%" stop-color="#ff2bd6"/>
+            </linearGradient>
+            <filter id="cpuBlur" x="-25%" y="-25%" width="150%" height="150%">
+              <feGaussianBlur stdDeviation="5"/>
+            </filter>
+          </defs>
+          <g transform="rotate(135 100 100)">
+            <circle class="g-track" cx="100" cy="100" r="86"/>
+            <circle class="g-glow" cx="100" cy="100" r="86" stroke="url(#cpuGrad)" filter="url(#cpuBlur)"/>
+            <circle class="g-val" cx="100" cy="100" r="86" stroke="url(#cpuGrad)"/>
+          </g>
+        </svg>
+            <div class="gauge-center"><span id="cpuVal" class="gv">&mdash;</span><span class="gu">C</span></div>
+          </div>
+          <div class="details">
+          <div class="line"><span class="line-k">Usage</span><span id="cpuUsage" class="line-v">&mdash;</span></div>
+          <div class="line"><span class="line-k">Frequency</span><span id="cpuFreq" class="line-v">&mdash;</span></div>
+          </div>
+        </div>
+        <canvas id="cpuSpark" class="spark"></canvas>
+      </section>
+      <section class="card c-magenta">
+        <div class="card-head"><span id="gpu1Title" class="card-title">GPU 1</span></div>
+        <div class="card-body">
+          <div class="gauge-box">
+        <svg id="gpu1Gauge" class="gauge" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="gpu1Grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#00e5ff"/>
+              <stop offset="100%" stop-color="#ff2bd6"/>
+            </linearGradient>
+            <filter id="gpu1Blur" x="-25%" y="-25%" width="150%" height="150%">
+              <feGaussianBlur stdDeviation="5"/>
+            </filter>
+          </defs>
+          <g transform="rotate(135 100 100)">
+            <circle class="g-track" cx="100" cy="100" r="86"/>
+            <circle class="g-glow" cx="100" cy="100" r="86" stroke="url(#gpu1Grad)" filter="url(#gpu1Blur)"/>
+            <circle class="g-val" cx="100" cy="100" r="86" stroke="url(#gpu1Grad)"/>
+          </g>
+        </svg>
+            <div class="gauge-center"><span id="gpu1Val" class="gv">&mdash;</span><span class="gu">C</span></div>
+          </div>
+          <div class="details">
+          <div class="line"><span class="line-k">Usage</span><span id="gpu1Usage" class="line-v">&mdash;</span></div>
+          <div class="line"><span class="line-k">Power</span><span id="gpu1Power" class="line-v">&mdash;</span></div>
+          <div class="line"><span class="line-k">Clock</span><span id="gpu1Clock" class="line-v">&mdash;</span></div>
+          <div class="line"><span class="line-k">VRAM</span><span id="gpu1Vram" class="line-v">&mdash;</span></div>
+          </div>
+        </div>
+        <canvas id="gpu1Spark" class="spark"></canvas>
+      </section>
+      <section class="card c-violet">
+        <div class="card-head"><span id="gpu2Title" class="card-title">GPU 2</span></div>
+        <div class="card-body">
+          <div class="gauge-box">
+        <svg id="gpu2Gauge" class="gauge" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="gpu2Grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#00e5ff"/>
+              <stop offset="100%" stop-color="#ff2bd6"/>
+            </linearGradient>
+            <filter id="gpu2Blur" x="-25%" y="-25%" width="150%" height="150%">
+              <feGaussianBlur stdDeviation="5"/>
+            </filter>
+          </defs>
+          <g transform="rotate(135 100 100)">
+            <circle class="g-track" cx="100" cy="100" r="86"/>
+            <circle class="g-glow" cx="100" cy="100" r="86" stroke="url(#gpu2Grad)" filter="url(#gpu2Blur)"/>
+            <circle class="g-val" cx="100" cy="100" r="86" stroke="url(#gpu2Grad)"/>
+          </g>
+        </svg>
+            <div class="gauge-center"><span id="gpu2Val" class="gv">&mdash;</span><span class="gu">C</span></div>
+          </div>
+          <div class="details">
+          <div class="line"><span class="line-k">Usage</span><span id="gpu2Usage" class="line-v">&mdash;</span></div>
+          <div class="line"><span class="line-k">Power</span><span id="gpu2Power" class="line-v">&mdash;</span></div>
+          <div class="line"><span class="line-k">Clock</span><span id="gpu2Clock" class="line-v">&mdash;</span></div>
+          <div class="line"><span class="line-k">VRAM</span><span id="gpu2Vram" class="line-v">&mdash;</span></div>
+          </div>
+        </div>
+        <canvas id="gpu2Spark" class="spark"></canvas>
+      </section>
+      <section class="card c-cyan">
+        <div class="card-head"><span id="ramTitle" class="card-title">RAM</span></div>
+        <div class="card-body">
+          <div class="gauge-box">
+        <svg id="ramGauge" class="gauge" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="ramGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#00e5ff"/>
+              <stop offset="100%" stop-color="#ff2bd6"/>
+            </linearGradient>
+            <filter id="ramBlur" x="-25%" y="-25%" width="150%" height="150%">
+              <feGaussianBlur stdDeviation="5"/>
+            </filter>
+          </defs>
+          <g transform="rotate(135 100 100)">
+            <circle class="g-track" cx="100" cy="100" r="86"/>
+            <circle class="g-glow" cx="100" cy="100" r="86" stroke="url(#ramGrad)" filter="url(#ramBlur)"/>
+            <circle class="g-val" cx="100" cy="100" r="86" stroke="url(#ramGrad)"/>
+          </g>
+        </svg>
+            <div class="gauge-center"><span id="ramVal" class="gv">&mdash;</span><span class="gu">%</span></div>
+          </div>
+          <div class="details">
+          <div class="line"><span class="line-k">Used</span><span id="ramUsed" class="line-v">&mdash;</span></div>
+          <div class="line"><span class="line-k">Temp</span><span id="ramTemp" class="line-v">&mdash;</span></div>
+          </div>
+        </div>
+        <canvas id="ramSpark" class="spark"></canvas>
+      </section>
+    </div>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

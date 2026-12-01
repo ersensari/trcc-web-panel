@@ -1,0 +1,18 @@
+services:
+  trcc-web-panel:
+    build: .
+    image: trcc-web-panel
+    container_name: trcc-web-panel
+    init: true
+    restart: unless-stopped
+    # host networking: the panel reaches the loopback-only TRCC API on the host
+    network_mode: host
+    cpus: 1.5
+    mem_limit: 768m
+    environment:
+      PORT: '4130'
+      BIND: 0.0.0.0
+      TRCC_API: http://127.0.0.1:8096
+      LCD_ENABLED: '1'
+      LCD_DEVICE_KEY: 87ad:70db   # see `trcc device list`
+      LCD_FPS: '15'
