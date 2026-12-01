@@ -14,7 +14,8 @@ kpackagetool6 -t Plasma/Applet -i package || kpackagetool6 -t Plasma/Applet -u p
 Then add "System Bar" to a panel (Edit Mode > Add Widgets). Settings:
 
 - GPU 1 / GPU 2 sensor: KDE GPU ids (`gpu0`, `gpu1`, ...). List them with
-  `kstatsviewer --list | grep '/name'`. Leave GPU 2 empty to hide it.
+  `kstatsviewer --list | grep '/name'`. KDE's order can differ from `nvidia-smi` (compare
+  `kstatsviewer gpu/gpu0/temperature` with `nvidia-smi`). Leave GPU 2 empty to hide it.
 - RAM temp sensors: comma-separated lm_sensors ids, the highest is shown (DDR5 SPD hubs are
   `lmsensors/spd5118-*/temp1`).
 - Dashboard URL: optional.
