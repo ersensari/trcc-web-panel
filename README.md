@@ -62,6 +62,19 @@ LAN with a firewall.
 
 GPU entries come from TRCC's `gpu:0:*` and `gpu:1:*` sensors.
 
+## KDE Plasma panel widget
+
+`plasmoid/` holds a thin Plasma 6 panel bar (works on Wayland) that reads `/api/metrics`:
+CPU, VRAM per GPU and DDR5.
+
+![Plasma bar](docs/plasma-bar.png)
+
+```bash
+kpackagetool6 -t Plasma/Applet -i plasmoid/package
+```
+
+Then add "System Bar" to a panel. See `plasmoid/README.md`.
+
 ## Performance
 
 The LCD page draws its glow with radial gradients rather than a CSS blur filter, and the

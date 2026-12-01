@@ -1,0 +1,14 @@
+{
+  "KPlugin": {
+    "Id": "com.github.ersensari.systembar",
+    "Name": "System Bar",
+    "Description": "Thin panel bar with CPU, GPU VRAM and DDR5 from the trcc web panel",
+    "Icon": "utilities-system-monitor",
+    "Category": "System Information",
+    "License": "MIT",
+    "Version": "1.0",
+    "Website": "https://github.com/ersensari/trcc-web-panel"
+  },
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0"
+}
