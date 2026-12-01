@@ -4,7 +4,11 @@
       xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
   <kcfgfile name=""/>
   <group name="General">
-    <entry name="baseUrl" type="String"><default>http://127.0.0.1:4130</default></entry>
+    <entry name="gpu1" type="String"><default>gpu0</default></entry>
+    <entry name="gpu2" type="String"><default>gpu1</default></entry>
+    <entry name="ramLabel" type="String"><default>DDR5</default></entry>
+    <entry name="ramTempSensors" type="String"><default>lmsensors/spd5118-i2c-2-51/temp1,lmsensors/spd5118-i2c-2-53/temp1</default></entry>
     <entry name="interval" type="Int"><default>2</default></entry>
+    <entry name="dashboardUrl" type="String"><default>http://127.0.0.1:4130/</default></entry>
   </group>
 </kcfg>

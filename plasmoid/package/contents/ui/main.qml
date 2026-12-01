@@ -1,63 +1,79 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQml.Models
 import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PC3
 import org.kde.kirigami as Kirigami
+import org.kde.ksysguard.sensors as Sensors
 
+// Reads KDE's own system sensors (KSystemStats), no web panel or TRCC needed.
 PlasmoidItem {
     id: root
 
-    property var snap: null
-    property bool online: false
-    readonly property string baseUrl: (Plasmoid.configuration.baseUrl || "http://127.0.0.1:4130").replace(/\/+$/, "")
+    readonly property int rate: Math.max(1, Plasmoid.configuration.interval || 2) * 1000
+    readonly property string g1: (Plasmoid.configuration.gpu1 || "").trim()
+    readonly property string g2: (Plasmoid.configuration.gpu2 || "").trim()
+    readonly property string dashboardUrl: (Plasmoid.configuration.dashboardUrl || "").trim()
+    readonly property var ramTempIds: (Plasmoid.configuration.ramTempSensors || "").split(",")
+        .map(function (s) { return s.trim() }).filter(function (s) { return s.length > 0 })
 
     readonly property color cOk1: "#00e5ff"
     readonly property color cOk2: "#ff2bd6"
     readonly property color cWarn: "#ffb020"
     readonly property color cHot: "#ff3b5c"
+    readonly property real gib: 1024 * 1024 * 1024
 
     preferredRepresentation: compactRepresentation
     toolTipMainText: "System Bar"
-    toolTipSubText: online ? "Live from " + baseUrl : "Offline: " + baseUrl
+    toolTipSubText: "KDE system sensors"
 
-    function num(v) { return (v === null || v === undefined || isNaN(Number(v))) ? null : Number(v) }
+    component S: Sensors.Sensor { updateRateLimit: root.rate }
+
+    S { id: cpuUsage; sensorId: "cpu/all/usage" }
+    S { id: cpuTemp; sensorId: "cpu/all/maximumTemperature" }
+    S { id: cpuFreq; sensorId: "cpu/all/averageFrequency" }
+    S { id: ramUsed; sensorId: "memory/physical/application" }
+    S { id: ramTotal; sensorId: "memory/physical/total" }
+    S { id: ramPct; sensorId: "memory/physical/applicationPercent" }
+    S { id: g1Used; sensorId: root.g1 ? "gpu/" + root.g1 + "/usedVram" : ""; enabled: root.g1.length > 0 }
+    S { id: g1Total; sensorId: root.g1 ? "gpu/" + root.g1 + "/totalVram" : ""; enabled: root.g1.length > 0 }
+    S { id: g1Temp; sensorId: root.g1 ? "gpu/" + root.g1 + "/temperature" : ""; enabled: root.g1.length > 0 }
+    S { id: g1Usage; sensorId: root.g1 ? "gpu/" + root.g1 + "/usage" : ""; enabled: root.g1.length > 0 }
+    S { id: g1Power; sensorId: root.g1 ? "gpu/" + root.g1 + "/power" : ""; enabled: root.g1.length > 0 }
+    S { id: g2Used; sensorId: root.g2 ? "gpu/" + root.g2 + "/usedVram" : ""; enabled: root.g2.length > 0 }
+    S { id: g2Total; sensorId: root.g2 ? "gpu/" + root.g2 + "/totalVram" : ""; enabled: root.g2.length > 0 }
+    S { id: g2Temp; sensorId: root.g2 ? "gpu/" + root.g2 + "/temperature" : ""; enabled: root.g2.length > 0 }
+    S { id: g2Usage; sensorId: root.g2 ? "gpu/" + root.g2 + "/usage" : ""; enabled: root.g2.length > 0 }
+    S { id: g2Power; sensorId: root.g2 ? "gpu/" + root.g2 + "/power" : ""; enabled: root.g2.length > 0 }
+
+    Instantiator {
+        id: ramTemps
+        model: root.ramTempIds
+        delegate: S {
+            sensorId: modelData
+            onValueChanged: root.ramTempTick++
+        }
+    }
+    property int ramTempTick: 0
+    readonly property var ramTemp: {
+        var tick = ramTempTick
+        var best = null
+        for (var i = 0; i < ramTemps.count; i++) {
+            var o = ramTemps.objectAt(i)
+            var v = o ? num(o.value) : null
+            if (v !== null && v > 0 && (best === null || v > best)) best = v
+        }
+        return best
+    }
+
+    function num(v) { return (v === null || v === undefined || v === "" || isNaN(Number(v))) ? null : Number(v) }
     function f(v, d) { var n = num(v); return n === null ? "—" : n.toFixed(d) }
+    function gb(v, d) { var n = num(v); return n === null ? "—" : (n / gib).toFixed(d) }
     function clamp01(x) { return x < 0 ? 0 : (x > 1 ? 1 : x) }
     function tempFrac(t) { var n = num(t); return n === null ? 0 : clamp01((n - 25) / 70) }
     function tempLevel(t) { var n = num(t); return n === null ? 0 : (n >= 85 ? 2 : (n >= 75 ? 1 : 0)) }
-    function pctLevel(p) { var n = num(p); return n === null ? 0 : (n >= 90 ? 2 : (n >= 75 ? 1 : 0)) }
-    function vramFrac(g) {
-        var u = num(g && g.vram_used_gb), t = num(g && g.vram_total_gb)
-        return (u === null || !t) ? 0 : clamp01(u / t)
-    }
-    function tempText(t) { var n = num(t); return n === null ? "—" : Math.round(n) + "°" }
-    function gpu(i) { return (snap && snap.gpus && snap.gpus[i]) || ({}) }
-
-    function fetchNow() {
-        var x = new XMLHttpRequest()
-        x.onreadystatechange = function () {
-            if (x.readyState !== XMLHttpRequest.DONE) return
-            if (x.status === 200) {
-                try {
-                    var s = JSON.parse(x.responseText)
-                    snap = s
-                    online = s.ok !== false
-                    return
-                } catch (e) {}
-            }
-            online = false
-        }
-        x.open("GET", baseUrl + "/api/metrics")
-        x.send()
-    }
-
-    Timer {
-        interval: Math.max(1, Plasmoid.configuration.interval || 2) * 1000
-        running: true
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: root.fetchNow()
-    }
+    function frac(u, t) { var a = num(u), b = num(t); return (a === null || !b) ? 0 : clamp01(a / b) }
+    function tempText(t) { var n = num(t); return (n === null || n <= 0) ? "—" : Math.round(n) + "°" }
 
     component Metric: ColumnLayout {
         id: m
@@ -94,7 +110,6 @@ PlasmoidItem {
             }
         }
         Rectangle {
-            id: track
             Layout.fillWidth: true
             implicitHeight: 3
             radius: 1.5
@@ -114,12 +129,10 @@ PlasmoidItem {
     }
 
     compactRepresentation: MouseArea {
-        id: compact
         Layout.minimumWidth: row.implicitWidth + Kirigami.Units.smallSpacing * 2
         Layout.preferredWidth: Layout.minimumWidth
         hoverEnabled: true
         onClicked: root.expanded = !root.expanded
-        opacity: root.online ? 1 : 0.45
 
         RowLayout {
             id: row
@@ -130,31 +143,33 @@ PlasmoidItem {
 
             Metric {
                 label: "CPU"
-                value: root.tempText(root.snap && root.snap.cpu && root.snap.cpu.temp)
-                sub: root.f(root.snap && root.snap.cpu && root.snap.cpu.usage, 0) + "%"
-                fraction: root.tempFrac(root.snap && root.snap.cpu && root.snap.cpu.temp)
-                level: root.tempLevel(root.snap && root.snap.cpu && root.snap.cpu.temp)
+                value: root.tempText(cpuTemp.value)
+                sub: root.f(cpuUsage.value, 0) + "%"
+                fraction: root.tempFrac(cpuTemp.value)
+                level: root.tempLevel(cpuTemp.value)
             }
             Metric {
+                visible: root.g1.length > 0
                 label: "GPU1"
-                value: root.f(root.gpu(0).vram_used_gb, 1) + "/" + root.f(root.gpu(0).vram_total_gb, 0) + "G"
-                sub: root.tempText(root.gpu(0).temp)
-                fraction: root.vramFrac(root.gpu(0))
-                level: root.tempLevel(root.gpu(0).temp)
+                value: root.gb(g1Used.value, 1) + "/" + root.gb(g1Total.value, 0) + "G"
+                sub: root.tempText(g1Temp.value)
+                fraction: root.frac(g1Used.value, g1Total.value)
+                level: root.tempLevel(g1Temp.value)
             }
             Metric {
+                visible: root.g2.length > 0
                 label: "GPU2"
-                value: root.f(root.gpu(1).vram_used_gb, 1) + "/" + root.f(root.gpu(1).vram_total_gb, 0) + "G"
-                sub: root.tempText(root.gpu(1).temp)
-                fraction: root.vramFrac(root.gpu(1))
-                level: root.tempLevel(root.gpu(1).temp)
+                value: root.gb(g2Used.value, 1) + "/" + root.gb(g2Total.value, 0) + "G"
+                sub: root.tempText(g2Temp.value)
+                fraction: root.frac(g2Used.value, g2Total.value)
+                level: root.tempLevel(g2Temp.value)
             }
             Metric {
-                label: "DDR5"
-                value: root.f(root.snap && root.snap.ram && root.snap.ram.used_gb, 0) + "/" + root.f(root.snap && root.snap.ram && root.snap.ram.total_gb, 0) + "G"
-                sub: root.tempText(root.snap && root.snap.ram && root.snap.ram.temp)
-                fraction: root.num(root.snap && root.snap.ram && root.snap.ram.percent) === null ? 0 : root.clamp01(root.snap.ram.percent / 100)
-                level: root.tempLevel(root.snap && root.snap.ram && root.snap.ram.temp)
+                label: Plasmoid.configuration.ramLabel || "RAM"
+                value: root.gb(ramUsed.value, 0) + "/" + root.gb(ramTotal.value, 0) + "G"
+                sub: root.tempText(root.ramTemp)
+                fraction: root.num(ramPct.value) === null ? 0 : root.clamp01(ramPct.value / 100)
+                level: root.tempLevel(root.ramTemp)
             }
         }
     }
@@ -171,17 +186,18 @@ PlasmoidItem {
         }
 
         Kirigami.Heading { text: "System"; level: 3 }
-        Line { k: "CPU"; v: root.tempText(root.snap && root.snap.cpu && root.snap.cpu.temp) + "  ·  " + root.f(root.snap && root.snap.cpu && root.snap.cpu.usage, 0) + " %  ·  " + root.f(root.snap && root.snap.cpu && root.snap.cpu.freq_mhz / 1000, 1) + " GHz" }
-        Line { k: "GPU 1 VRAM"; v: root.f(root.gpu(0).vram_used_gb, 1) + " / " + root.f(root.gpu(0).vram_total_gb, 1) + " GB" }
-        Line { k: "GPU 1"; v: root.tempText(root.gpu(0).temp) + "  ·  " + root.f(root.gpu(0).usage, 0) + " %  ·  " + root.f(root.gpu(0).power_w, 0) + " W" }
-        Line { k: "GPU 2 VRAM"; v: root.f(root.gpu(1).vram_used_gb, 1) + " / " + root.f(root.gpu(1).vram_total_gb, 1) + " GB" }
-        Line { k: "GPU 2"; v: root.tempText(root.gpu(1).temp) + "  ·  " + root.f(root.gpu(1).usage, 0) + " %  ·  " + root.f(root.gpu(1).power_w, 0) + " W" }
-        Line { k: "DDR5"; v: root.f(root.snap && root.snap.ram && root.snap.ram.used_gb, 1) + " / " + root.f(root.snap && root.snap.ram && root.snap.ram.total_gb, 1) + " GB  ·  " + root.tempText(root.snap && root.snap.ram && root.snap.ram.temp) }
+        Line { k: "CPU"; v: root.tempText(cpuTemp.value) + "  ·  " + root.f(cpuUsage.value, 0) + " %  ·  " + (root.num(cpuFreq.value) === null ? "—" : (cpuFreq.value / 1000).toFixed(1)) + " GHz" }
+        Line { visible: root.g1.length > 0; k: "GPU 1 VRAM"; v: root.gb(g1Used.value, 1) + " / " + root.gb(g1Total.value, 1) + " GB" }
+        Line { visible: root.g1.length > 0; k: "GPU 1"; v: root.tempText(g1Temp.value) + "  ·  " + root.f(g1Usage.value, 0) + " %  ·  " + root.f(g1Power.value, 0) + " W" }
+        Line { visible: root.g2.length > 0; k: "GPU 2 VRAM"; v: root.gb(g2Used.value, 1) + " / " + root.gb(g2Total.value, 1) + " GB" }
+        Line { visible: root.g2.length > 0; k: "GPU 2"; v: root.tempText(g2Temp.value) + "  ·  " + root.f(g2Usage.value, 0) + " %  ·  " + root.f(g2Power.value, 0) + " W" }
+        Line { k: Plasmoid.configuration.ramLabel || "RAM"; v: root.gb(ramUsed.value, 1) + " / " + root.gb(ramTotal.value, 1) + " GB  ·  " + root.tempText(root.ramTemp) }
         PC3.Button {
+            visible: root.dashboardUrl.length > 0
             Layout.alignment: Qt.AlignRight
             icon.name: "internet-web-browser"
             text: "Open dashboard"
-            onClicked: Qt.openUrlExternally(root.baseUrl + "/")
+            onClicked: Qt.openUrlExternally(root.dashboardUrl)
         }
     }
 }

@@ -65,6 +65,9 @@ export function startLcdStream({ url, wsUrl, fps = 15, log = () => {} }) {
     if (!state.running) return;
     const now = Date.now();
     computeFps(now);
+    // Watchdog: a socket that ended without onclose would block reconnects forever.
+    if (ws && ws.readyState === WebSocket.CLOSED) dropSocket(ws);
+    if (!ws && !wsRetryTimer) scheduleWsRetry();
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
     if (ws.bufferedAmount > SEND_BUFFER_LIMIT) return;
     if (!latest) return;
@@ -114,13 +117,25 @@ export function startLcdStream({ url, wsUrl, fps = 15, log = () => {} }) {
     };
     sock.onerror = (ev) => {
       fail('ws', (ev && ev.message) || (ev && ev.type) || 'error');
+      // A failed handshake does not always fire onclose; drop the socket and retry.
+      if (sock.readyState !== WebSocket.OPEN) dropSocket(sock);
     };
     sock.onclose = () => {
-      if (ws === sock) ws = null;
-      if (state.connected) log('warn', 'lcd-stream websocket closed');
-      state.connected = false;
-      scheduleWsRetry();
+      if (ws === sock && state.connected) log('warn', 'lcd-stream websocket closed');
+      dropSocket(sock);
     };
+  }
+
+  function dropSocket(sock) {
+    if (ws !== sock) return;
+    ws = null;
+    state.connected = false;
+    try {
+      sock.close();
+    } catch {
+      // already closed
+    }
+    scheduleWsRetry();
   }
 
   // ---- browser ------------------------------------------------------------

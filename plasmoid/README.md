@@ -1,8 +1,9 @@
 # System Bar (KDE Plasma 6 widget)
 
-A thin panel bar fed by the web panel's `/api/metrics`: CPU temperature and usage, VRAM used/total
-for each GPU, and DDR5 used/total, each with its temperature and a small bar underneath.
-Clicking it opens a popup with details and a button that opens the dashboard.
+A thin panel bar that reads KDE's own system sensors (KSystemStats, the same data as System
+Monitor). It needs neither the web panel nor TRCC. It shows CPU temperature and usage, VRAM used/total
+for two GPUs, and RAM in use, each with its temperature and a small bar underneath. Clicking it opens a
+popup with details and, if set, a button that opens the web dashboard.
 
 Install or update:
 
@@ -10,6 +11,12 @@ Install or update:
 kpackagetool6 -t Plasma/Applet -i package || kpackagetool6 -t Plasma/Applet -u package
 ```
 
-Then add "System Bar" to a panel (Edit Mode > Add Widgets). The panel URL (default
-`http://127.0.0.1:4130`) and the refresh interval can be changed in the widget settings.
-After an update, restart Plasma (`plasmashell --replace &`) or remove and re-add the widget.
+Then add "System Bar" to a panel (Edit Mode > Add Widgets). Settings:
+
+- GPU 1 / GPU 2 sensor: KDE GPU ids (`gpu0`, `gpu1`, ...). List them with
+  `kstatsviewer --list | grep '/name'`. Leave GPU 2 empty to hide it.
+- RAM temp sensors: comma-separated lm_sensors ids, the highest is shown (DDR5 SPD hubs are
+  `lmsensors/spd5118-*/temp1`).
+- Dashboard URL: optional.
+
+After an update, restart Plasma (`systemctl --user restart plasma-plasmashell`).

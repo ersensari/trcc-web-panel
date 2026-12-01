@@ -64,8 +64,8 @@ GPU entries come from TRCC's `gpu:0:*` and `gpu:1:*` sensors.
 
 ## KDE Plasma panel widget
 
-`plasmoid/` holds a thin Plasma 6 panel bar (works on Wayland) that reads `/api/metrics`:
-CPU, VRAM per GPU and DDR5.
+`plasmoid/` holds a thin Plasma 6 panel bar (works on Wayland). It reads KDE's own system sensors,
+so it works without this server or TRCC: CPU, VRAM per GPU and RAM, each with its temperature.
 
 ![Plasma bar](docs/plasma-bar.png)
 
