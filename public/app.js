@@ -20,9 +20,9 @@
   var NAMES = (
     'statusDot clock fsBtn ' +
     'cpuGauge cpuVal cpuUsage cpuFreq cpuTemp cpuDetail cpuSpark ' +
-    'gpu1Title gpu1Gauge gpu1Val gpu1Usage gpu1Power gpu1Clock gpu1Vram gpu1Spark gpu1Value gpu1Fill ' +
-    'gpu2Title gpu2Gauge gpu2Val gpu2Usage gpu2Power gpu2Clock gpu2Vram gpu2Spark gpu2Value gpu2Fill ' +
-    'ramGauge ramVal ramUsed ramTemp ramSpark ramValue ramFill'
+    'gpu1Title gpu1Gauge gpu1Val gpu1Usage gpu1Power gpu1Clock gpu1Vram gpu1Temp gpu1TempL gpu1Spark gpu1Value gpu1Fill ' +
+    'gpu2Title gpu2Gauge gpu2Val gpu2Usage gpu2Power gpu2Clock gpu2Vram gpu2Temp gpu2TempL gpu2Spark gpu2Value gpu2Fill ' +
+    'ramGauge ramVal ramUsed ramTemp ramSpark ramValue ramFill ramTempL'
   ).split(' ');
 
   var page = document.body ? document.body.getAttribute('data-page') : '';
@@ -364,17 +364,30 @@
 
   /* ---------- rendering ---------- */
 
+  function vramFraction(g) {
+    var u = toNum(g.vram_used_gb);
+    var t = toNum(g.vram_total_gb);
+    return (u === null || !t) ? null : clamp(u / t, 0, 1);
+  }
+
+  function vramPercent(g) {
+    var f = vramFraction(g);
+    return f === null ? null : f * 100;
+  }
+
   function renderGpu(prefix, g, fallbackName) {
     setText(D[prefix + 'Title'], g.name || fallbackName);
+    var vf = vramFraction(g);
+    var lvVram = vf === null ? 'ok' : levelForPercent(vf * 100);
+    setGauge(D[prefix + 'Gauge'], vf, lvVram);
+    setText(D[prefix + 'Val'], fmt(g.vram_used_gb, 1));
+    setText(D[prefix + 'Vram'], pairText(g.vram_used_gb, g.vram_total_gb, 1, ' GB'));
     var lv = levelForTemp(g.temp);
-    setGauge(D[prefix + 'Gauge'], tempFraction(g.temp), lv);
-    setText(D[prefix + 'Val'], tempText(g.temp));
-    setLevel(D[prefix + 'Val'], lv);
+    setText(D[prefix + 'Temp'], withUnit(g.temp, 0, ' ' + DEG + 'C'));
+    setLevel(D[prefix + 'Temp'], lv);
     setText(D[prefix + 'Usage'], withUnit(g.usage, 0, ' %'));
     var pw = toNum(g.power_w);
     setText(D[prefix + 'Power'], pw === null ? EM : pw.toFixed(pw < 10 ? 1 : 0) + ' W');
-    setText(D[prefix + 'Clock'], withUnit(g.clock_mhz, 0, ' MHz'));
-    setText(D[prefix + 'Vram'], pairText(g.vram_used_gb, g.vram_total_gb, 1, ' GB'));
   }
 
   function renderDash(s) {
@@ -402,17 +415,18 @@
     setText(D.ramTemp, withUnit(ram.temp, 0, ' ' + DEG + 'C'));
 
     pushSpark('cpu', cpu.temp);
-    pushSpark('gpu1', g1.usage);
-    pushSpark('gpu2', g2.usage);
+    pushSpark('gpu1', vramPercent(g1));
+    pushSpark('gpu2', vramPercent(g2));
     pushSpark('ram', ram.percent);
     drawSparks();
   }
 
   function renderLcdGpu(prefix, g) {
     var lv = levelForTemp(g.temp);
-    setText(D[prefix + 'Value'], tempText(g.temp) + '  ' + withUnit(g.usage, 0, '%'));
-    setLevel(D[prefix + 'Value'], lv);
-    setBar(D[prefix + 'Fill'], percentFraction(g.usage));
+    setText(D[prefix + 'TempL'], tempText(g.temp));
+    setLevel(D[prefix + 'TempL'], lv);
+    setText(D[prefix + 'Value'], pairText(g.vram_used_gb, g.vram_total_gb, 1, ' GB'));
+    setBar(D[prefix + 'Fill'], vramFraction(g));
   }
 
   function renderLcd(s) {
@@ -429,7 +443,9 @@
     renderLcdGpu('gpu1', gpus[0] || {});
     renderLcdGpu('gpu2', gpus[1] || {});
 
-    setText(D.ramValue, pairText(ram.used_gb, ram.total_gb, 0, ' GB'));
+    setText(D.ramValue, pairText(ram.used_gb, ram.total_gb, 1, ' GB'));
+    setText(D.ramTempL, tempText(ram.temp));
+    setLevel(D.ramTempL, levelForTemp(ram.temp));
     setBar(D.ramFill, percentFraction(ram.percent));
   }
 
@@ -623,10 +639,10 @@
         sparks.cpu.seed(h.cpu_temp);
       }
       if (sparks.gpu1) {
-        sparks.gpu1.seed(h.gpu0_usage);
+        sparks.gpu1.seed(h.gpu0_vram);
       }
       if (sparks.gpu2) {
-        sparks.gpu2.seed(h.gpu1_usage);
+        sparks.gpu2.seed(h.gpu1_vram);
       }
       if (sparks.ram) {
         sparks.ram.seed(h.ram_percent);

@@ -24,7 +24,7 @@ const POLL_MS = 1000;
 const POLL_TIMEOUT_MS = 900;
 const HISTORY_LEN = 120;
 const SSE_PING_MS = 15000;
-const HISTORY_KEYS = ['cpu_temp', 'cpu_usage', 'gpu0_usage', 'gpu1_usage', 'gpu0_temp', 'gpu1_temp', 'ram_percent'];
+const HISTORY_KEYS = ['cpu_temp', 'cpu_usage', 'gpu0_usage', 'gpu1_usage', 'gpu0_temp', 'gpu1_temp', 'gpu0_vram', 'gpu1_vram', 'ram_percent'];
 
 const CONTENT_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -110,6 +110,11 @@ function mapSnapshot(flat) {
   };
 }
 
+function vramPercent(g) {
+  if (g.vram_used_gb == null || !g.vram_total_gb) return null;
+  return Math.round((g.vram_used_gb / g.vram_total_gb) * 1000) / 10;
+}
+
 function pushHistory(snap) {
   const values = snap
     ? {
@@ -119,6 +124,8 @@ function pushHistory(snap) {
         gpu1_usage: snap.gpus[1].usage,
         gpu0_temp: snap.gpus[0].temp,
         gpu1_temp: snap.gpus[1].temp,
+        gpu0_vram: vramPercent(snap.gpus[0]),
+        gpu1_vram: vramPercent(snap.gpus[1]),
         ram_percent: snap.ram.percent,
       }
     : {};
